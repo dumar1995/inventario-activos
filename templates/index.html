@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario de Activos IT</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .col-filter-select, .col-filter-text {
+            background-color: #ffffff !important;
+            color: #1f2937 !important;
+            border: 1px solid rgba(15, 107, 50, 0.2) !important;
+        }
+        .col-filter-select option {
+            background-color: #ffffff;
+            color: #1f2937;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard">
+        <aside class="sidebar glass-panel">
+            <div class="logo">
+                <i class="fas fa-microchip"></i>
+                <h2>IT Inventory</h2>
+            </div>
+            <nav>
+                <a href="/" class="active"><i class="fas fa-desktop"></i> Equipos</a>
+                <a href="/reportes"><i class="fas fa-chart-pie"></i> Reportes</a>
+                {% if user.role == 'admin' %}
+                <a href="/usuarios"><i class="fas fa-users"></i> Usuarios</a>
+                {% endif %}
+                <a href="/logout" style="margin-top:2rem;color:#ef4444"><i class="fas fa-sign-out-alt"></i> Salir</a>
+            </nav>
+            <div style="margin-top:auto; padding: 1rem; color: var(--text-secondary); font-size: 0.8rem; text-align: center;">
+                Hola, {{ user.username }}<br><span style="text-transform: capitalize; opacity: 0.8;">({{ user.role }})</span>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div>
+                    <h1>Gestión de Equipos</h1>
+                    <p>Control y administración de activos tecnológicos</p>
+                </div>
+                {% if user.role == 'admin' %}
+                <button class="btn btn-primary" id="btn-add-new">
+                    <i class="fas fa-plus"></i> Nuevo Equipo
+                </button>
+                {% endif %}
+            </header>
+
+            <div class="stats-container">
+                <div class="stat-card glass-panel">
+                    <div class="stat-icon"><i class="fas fa-laptop"></i></div>
+                    <div class="stat-details">
+                        <h3 id="total-equipos">0</h3>
+                        <p>Total Equipos</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container glass-panel">
+                <div class="table-header">
+                    <h2>Lista de Activos</h2>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="Buscar por Service Tag o Usuario...">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="activosTable">
+                        <thead>
+                            <tr>
+                                <th>Service Tag</th>
+                                <th>Placa/Torre</th>
+                                <th>Usuario</th>
+                                <th>Dependencia</th>
+                                <th>Modelo</th>
+                                <th>Sistema Operativo</th>
+                                <th>Acciones</th>
+                            </tr>
+                            <tr class="filters-row">
+                                <th><input type="text" id="col_service_tag" class="col-filter-text" placeholder="Filtrar..." style="width:100%; padding:0.4rem; border-radius:4px; border:1px solid var(--border-color); background:rgba(255,255,255,0.05); color:var(--text-primary); font-size:0.8rem;"></th>
+                                <th><input type="text" id="col_placa_torre" class="col-filter-text" placeholder="Filtrar..." style="width:100%; padding:0.4rem; border-radius:4px; border:1px solid var(--border-color); background:rgba(255,255,255,0.05); color:var(--text-primary); font-size:0.8rem;"></th>
+                                <th><select id="col_usuario" class="col-filter-select" style="width:100%; padding:0.4rem; border-radius:4px; border:1px solid var(--border-color); background:rgba(255,255,255,0.05); color:var(--text-primary); font-size:0.8rem;"><option value="">Todos</option></select></th>
+                                <th><select id="col_dependencia" class="col-filter-select" style="width:100%; padding:0.4rem; border-radius:4px; border:1px solid var(--border-color); background:rgba(255,255,255,0.05); color:var(--text-primary); font-size:0.8rem;"><option value="">Todas</option></select></th>
+                                <th><select id="col_modelo_equipo" class="col-filter-select" style="width:100%; padding:0.4rem; border-radius:4px; border:1px solid var(--border-color); background:rgba(255,255,255,0.05); color:var(--text-primary); font-size:0.8rem;"><option value="">Todos</option></select></th>
+                                <th><select id="col_sistema_operativo" class="col-filter-select" style="width:100%; padding:0.4rem; border-radius:4px; border:1px solid var(--border-color); background:rgba(255,255,255,0.05); color:var(--text-primary); font-size:0.8rem;"><option value="">Todos</option></select></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="activosTbody">
+                            <!-- Data injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Create/Edit -->
+    <div class="modal-overlay" id="formModal">
+        <div class="modal glass-panel">
+            <div class="modal-header">
+                <h2 id="modalTitle">Nuevo Equipo</h2>
+                <button class="close-btn" id="closeModal"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="activoForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="service_tag">Service Tag *</label>
+                        <input type="text" id="service_tag" name="service_tag" required placeholder="Ej: 5X3M2K1">
+                    </div>
+                    <div class="form-group">
+                        <label for="placa_torre">Placa / Torre</label>
+                        <input type="number" id="placa_torre" name="placa_torre" placeholder="Ej: 123456">
+                    </div>
+                    <div class="form-group">
+                        <label for="usuario">Usuario Asignado</label>
+                        <input type="text" id="usuario" name="usuario" placeholder="Nombre del usuario">
+                    </div>
+                    <div class="form-group">
+                        <label for="dependencia">Dependencia / Área</label>
+                        <input type="text" id="dependencia" name="dependencia">
+                    </div>
+                    <div class="form-group">
+                        <label for="modelo_equipo">Modelo del Equipo</label>
+                        <input type="text" id="modelo_equipo" name="modelo_equipo">
+                    </div>
+                    <div class="form-group">
+                        <label for="procesador">Procesador</label>
+                        <select id="procesador" name="procesador">
+                            <option value="">Seleccione...</option>
+                            <option value="Apple M1">Apple M1</option>
+                            <option value="Apple M3">Apple M3</option>
+                            <option value="Core i3">Core i3</option>
+                            <option value="Core i5">Core i5</option>
+                            <option value="Core i7">Core i7</option>
+                            <option value="Ryzen 5">Ryzen 5</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ram">Memoria RAM (GB)</label>
+                        <select id="ram" name="ram">
+                            <option value="">Seleccione...</option>
+                            <option value="8">8 GB</option>
+                            <option value="16">16 GB</option>
+                            <option value="32">32 GB</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tipo_disco">Tipo de Disco</label>
+                        <select id="tipo_disco" name="tipo_disco">
+                            <option value="">Seleccione...</option>
+                            <option value="SSD">SSD</option>
+                            <option value="HDD">HDD</option>
+                            <option value="NVMe">NVMe</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="capacidad_disco">Capacidad de Disco (GB)</label>
+                        <select id="capacidad_disco" name="capacidad_disco">
+                            <option value="">Seleccione...</option>
+                            <option value="256">256 GB</option>
+                            <option value="512">512 GB</option>
+                            <option value="516">516 GB</option>
+                            <option value="1024">1024 GB</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="sistema_operativo">Sistema Operativo</label>
+                        <select id="sistema_operativo" name="sistema_operativo">
+                            <option value="">Seleccione...</option>
+                            <option value="10">Windows 10</option>
+                            <option value="11">Windows 11</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label for="fecha_compra">Fecha de Compra</label>
+                        <input type="date" id="fecha_compra" name="fecha_compra" style="width: 50%;">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="btnCancel">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnSave">Guardar Activo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SweetAlert2 for modern alerts -->
+    <script>window.userRole = "{{ user.role }}";</script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/static/js/main.js"></script>
+</body>
+
+</html>

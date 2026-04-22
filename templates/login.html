@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - IT Inventory</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        body { display: flex; align-items: center; justify-content: center; height: 100vh; background-color: var(--bg-color); }
+        .login-box { padding: 3rem; width: 100%; max-width: 450px; text-align: center; }
+        .login-logo { font-size: 3.5rem; color: var(--primary); margin-bottom: 1rem; }
+        .form-group { text-align: left; margin-bottom: 1.5rem; }
+        .flash-msgs { padding: 1rem; margin-bottom: 1rem; border-radius: 8px; font-size: 0.9rem; }
+        .error { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); }
+    </style>
+</head>
+<body>
+    <div class="login-box glass-panel">
+        <div class="login-logo"><i class="fas fa-microchip"></i></div>
+        <h2 style="margin-bottom: 2rem; color: var(--text-primary); font-weight: 600;">IT Inventory</h2>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash-msgs {{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="/login">
+            <div class="form-group">
+                <label style="color: var(--text-secondary); margin-bottom: 0.5rem; display: block;">Usuario</label>
+                <input type="text" name="username" required autocomplete="username" style="width: 100%;">
+            </div>
+            <div class="form-group">
+                <label style="color: var(--text-secondary); margin-bottom: 0.5rem; display: block;">Contraseña</label>
+                <input type="password" name="password" required autocomplete="current-password" style="width: 100%;">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.8rem; font-size: 1rem;">Acceder al Sistema</button>
+        </form>
+    </div>
+</body>
+</html>
