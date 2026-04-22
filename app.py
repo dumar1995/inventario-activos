@@ -19,8 +19,20 @@ app.secret_key = os.environ.get('SECRET_KEY', 'super-secret-key-123')
 db_path = os.path.join(app.instance_path, 'inventario.db')
 os.makedirs(app.instance_path, exist_ok=True)
 
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', f'sqlite:///{db_path}')
+
+database_url = os.environ.get('DATABASE_URL')
+
+# FIX importante para PostgreSQL en Render
+if database_url and database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url or f"sqlite:///{db_path}"
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+
+
+#app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', f'sqlite:///{db_path}')
+#app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
 
@@ -37,14 +49,26 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(activos_bp)
 app.register_blueprint(views_bp)
 
+# 🚀 Inicialización de la base de datos
 with app.app_context():
+    print("🔄 Inicializando base de datos...")
     db.create_all()
-    # Create default admin if not exists
-    if not db.session.execute(db.select(User).filter_by(username='admin')).scalar_one_or_none():
+
+    # Verificar si existe admin
+    admin_user = db.session.execute(
+        db.select(User).filter_by(username='admin')
+    ).scalar_one_or_none()
+
+    if not admin_user:
+        print("👤 Creando usuario admin...")
         admin = User(username='admin', role='admin')
-        admin.set_password('admin123')
+        admin.set_password('admin123')  # contraseña encriptada
         db.session.add(admin)
         db.session.commit()
+        print("✅ Usuario admin creado correctamente")
+    else:
+        print("ℹ️ Usuario admin ya existe")
 
+# ▶️ Ejecutar app
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
